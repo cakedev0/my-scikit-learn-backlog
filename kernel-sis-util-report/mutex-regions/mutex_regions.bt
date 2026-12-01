@@ -1,0 +1,57 @@
+// sudo env OMP_NUM_THREADS=<n> GOMP_SPINCOUNT=300000 N_REP=3000 \
+//     bpftrace mutex_regions.bt <number of P CPUs> -c "./regions2 mutex"
+// P CPUs must be numbered first (0 .. n_P-1).
+//
+// For the threads of regions2: which kernel path migrates them, and where the
+// wakeups (futex) put them.
+
+tracepoint:sched:sched_migrate_task /strncmp(str(args.comm), "regions2", 8) == 0/ {
+  @migrations = count();
+  @migration_from_P_to_P[args.orig_cpu < $1 ? 1 : 0, args.dest_cpu < $1 ? 1 : 0] = count();
+  @migration_path[kstack(7)] = count();
+}
+
+kretfunc:vmlinux:select_task_rq_fair /(args.wake_flags & 0x08) && strncmp(args.p->comm, "regions2", 8) == 0/ {
+  $off = kaddr("__per_cpu_offset"); $rqs = kaddr("runqueues");
+  $prev = args.prev_cpu; $new = retval;
+  $rqp = (struct rq *)($rqs + *(uint64 *)($off + 8 * (uint64)$prev));
+  $rqn = (struct rq *)($rqs + *(uint64 *)($off + 8 * (uint64)$new));
+  // Key: [prev CPU type, state of prev, choice, state of the chosen CPU]
+  //   prev CPU type: 1 = P, 0 = E
+  //   state of prev: 0 = idle, 1 = a teammate runs there, 2 = another task
+  //   choice: 0 = stays on prev, 1 = moves to a P CPU, 2 = moves to an E CPU
+  //   state of the chosen CPU: 0 = idle, 1 = busy
+  $prev_state = $rqp->nr_running == 0 ? 0 : (strncmp($rqp->curr->comm, "regions2", 8) == 0 ? 1 : 2);
+  $choice = $new == $prev ? 0 : ($new < $1 ? 1 : 2);
+  @wakeups = count();
+  @wakeup[$prev < $1 ? 1 : 0, $prev_state, $choice, $rqn->nr_running == 0 ? 0 : 1] = count();
+}
+
+// Utilization of the woken thread (1024 = a P CPU fully used): the asymmetric
+// wakeup path only keeps a thread on its previous CPU if it "fits" there.
+kfunc:vmlinux:select_task_rq_fair /(args.wake_flags & 0x08) && strncmp(args.p->comm, "regions2", 8) == 0/ {
+  @util_avg_at_wakeup = lhist(args.p->se.avg.util_avg, 0, 1100, 100);
+  @team[args.p->pid] = 1;
+}
+
+kretfunc:vmlinux:select_idle_capacity /strncmp(args.p->comm, "regions2", 8) == 0/ {
+  @select_idle_capacity_found_a_cpu[retval < 0 ? 0 : 1] = count();
+}
+
+// Time between a wakeup and the thread running, and time a preempted thread
+// waits to run again (us). Only for the threads seen in a wakeup before.
+tracepoint:sched:sched_wakeup /@team[args.pid]/ { @woken[args.pid] = nsecs; }
+tracepoint:sched:sched_switch {
+  if (@woken[args.next_pid]) {
+    @wakeup_to_run_us = hist((nsecs - @woken[args.next_pid]) / 1000);
+    @wait_after_wakeup_ms = sum((nsecs - @woken[args.next_pid]) / 1000000);
+    delete(@woken[args.next_pid]);
+  }
+  if (@preempted[args.next_pid]) {
+    @preempted_to_run_us = hist((nsecs - @preempted[args.next_pid]) / 1000);
+    @wait_after_preemption_ms = sum((nsecs - @preempted[args.next_pid]) / 1000000);
+    delete(@preempted[args.next_pid]);
+  }
+  if (args.prev_state == 0 && @team[args.prev_pid]) { @preempted[args.prev_pid] = nsecs; }
+}
+END { clear(@woken); clear(@preempted); clear(@team); }
