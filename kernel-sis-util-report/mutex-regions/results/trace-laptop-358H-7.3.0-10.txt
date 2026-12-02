@@ -1,0 +1,211 @@
+### 7.3.0-10-generic, 16 threads, P CPUs 0-3
+
+##### spin, mutex
+  5568.0 us/region  migrations/region 1.054  runqueue wait 21.31 s (wall 16.70 s)
+@migration_from_P_to_P[1, 1]: 506
+@migration_from_P_to_P[0, 0]: 657
+@migration_from_P_to_P[1, 0]: 1278
+@migration_from_P_to_P[0, 1]: 1279
+@migration_path[
+    perf_trace_sched_migrate_task+17
+    set_task_cpu+403
+    detach_task+83
+    detach_tasks+223
+    sched_balance_rq+444
+    sched_balance_domains+514
+    sched_balance_softirq+81
+]: 168
+@migration_path[
+    perf_trace_sched_migrate_task+17
+    set_task_cpu+403
+    try_to_wake_up+473
+    wake_up_q+57
+    futex_wake+509
+    do_futex+304
+    __x64_sys_futex+288
+]: 447
+@migration_path[
+    perf_trace_sched_migrate_task+17
+    set_task_cpu+403
+    detach_task+83
+    detach_tasks+223
+    sched_balance_rq+444
+    sched_balance_domains+514
+    _nohz_idle_balance.isra.0+735
+]: 641
+@migration_path[
+    perf_trace_sched_migrate_task+17
+    set_task_cpu+403
+    detach_task+83
+    detach_tasks+223
+    sched_balance_rq+444
+    sched_balance_newidle+826
+    pick_task_fair+124
+]: 924
+@migration_path[
+    perf_trace_sched_migrate_task+17
+    set_task_cpu+403
+    detach_task+83
+    __active_load_balance_cpu_stop.isra.0+817
+    active_load_balance_cpu_stop+16
+    cpu_stopper_thread+176
+    smpboot_thread_fn+256
+]: 1540
+@migrations: 3720
+@preempted_to_run_us: 
+[0]                    1 |                                                    |
+[1]                   95 |                                                    |
+[2, 4)               292 |@                                                   |
+[4, 8)               230 |@                                                   |
+[8, 16)              639 |@@@@                                                |
+[16, 32)             325 |@@                                                  |
+[32, 64)              42 |                                                    |
+[64, 128)             29 |                                                    |
+[128, 256)            74 |                                                    |
+[256, 512)            75 |                                                    |
+[512, 1K)            217 |@                                                   |
+[1K, 2K)             573 |@@@                                                 |
+[2K, 4K)            7808 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|
+[4K, 8K)              10 |                                                    |
+@select_idle_capacity_found_a_cpu[0]: 745
+@select_idle_capacity_found_a_cpu[1]: 2876
+@util_avg_at_wakeup: 
+[0, 100)             113 |@@@                                                 |
+[100, 200)           135 |@@@                                                 |
+[200, 300)           163 |@@@@                                                |
+[300, 400)           866 |@@@@@@@@@@@@@@@@@@@@@@@                             |
+[400, 500)          1796 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@   |
+[500, 600)          1883 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|
+[600, 700)          1524 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@          |
+[700, 800)          1241 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@                  |
+[800, 900)          1300 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@                 |
+[900, 1000)          589 |@@@@@@@@@@@@@@@@                                    |
+[1000, 1100)          11 |                                                    |
+@wait_after_preemption_ms: 17476
+@wait_after_wakeup_ms: 1363
+@wakeup[0, 2, 0, 0]: 1
+@wakeup[1, 0, 1, 1]: 1
+@wakeup[0, 2, 1, 0]: 1
+@wakeup[0, 2, 0, 1]: 2
+@wakeup[0, 0, 2, 0]: 2
+@wakeup[1, 0, 0, 1]: 2
+@wakeup[1, 0, 2, 0]: 2
+@wakeup[0, 2, 2, 0]: 3
+@wakeup[1, 2, 2, 1]: 3
+@wakeup[0, 1, 2, 1]: 4
+@wakeup[1, 2, 2, 0]: 4
+@wakeup[1, 2, 1, 1]: 5
+@wakeup[1, 2, 1, 0]: 6
+@wakeup[1, 1, 1, 1]: 9
+@wakeup[0, 1, 1, 1]: 9
+@wakeup[1, 1, 2, 1]: 10
+@wakeup[0, 0, 1, 0]: 13
+@wakeup[1, 2, 0, 1]: 19
+@wakeup[0, 1, 2, 0]: 49
+@wakeup[1, 1, 2, 0]: 60
+@wakeup[0, 1, 0, 1]: 69
+@wakeup[1, 1, 1, 0]: 109
+@wakeup[1, 0, 1, 0]: 157
+@wakeup[1, 1, 0, 1]: 559
+@wakeup[0, 0, 0, 0]: 3552
+@wakeup[1, 0, 0, 0]: 4970
+@wakeup_to_run_us: 
+[0]                12987 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|
+[1]                 1135 |@@@@                                                |
+[2, 4)               239 |                                                    |
+[4, 8)                39 |                                                    |
+[8, 16)               39 |                                                    |
+[16, 32)              24 |                                                    |
+[32, 64)              10 |                                                    |
+[64, 128)             16 |                                                    |
+[128, 256)           130 |                                                    |
+[256, 512)            64 |                                                    |
+[512, 1K)            338 |@                                                   |
+[1K, 2K)             144 |                                                    |
+[2K, 4K)             356 |@                                                   |
+[4K, 8K)               1 |                                                    |
+[8K, 16K)              0 |                                                    |
+[16K, 32K)             6 |                                                    |
+[32K, 64K)             2 |                                                    |
+[64K, 128K)            3 |                                                    |
+@wakeups: 9621
+
+##### spin, none
+    17.2 us/region  migrations/region 0.000  runqueue wait 0.00 s (wall 0.05 s)
+@migration_from_P_to_P[0, 1]: 2
+@migration_path[
+    perf_trace_sched_migrate_task+17
+    set_task_cpu+403
+    detach_task+83
+    __active_load_balance_cpu_stop.isra.0+817
+    active_load_balance_cpu_stop+16
+    cpu_stopper_thread+176
+    smpboot_thread_fn+256
+]: 2
+@migrations: 2
+@wakeups: 0
+
+##### passive, mutex
+   133.3 us/region  migrations/region 0.016  runqueue wait 0.00 s (wall 0.40 s)
+@migration_from_P_to_P[1, 0]: 27
+@migration_from_P_to_P[0, 1]: 32
+@migration_from_P_to_P[1, 1]: 43
+@migration_from_P_to_P[0, 0]: 127
+@migration_path[
+    perf_trace_sched_migrate_task+17
+    set_task_cpu+403
+    try_to_wake_up+473
+    wake_up_state+16
+    zap_other_threads+188
+    do_group_exit+165
+    __x64_sys_exit_group+24
+]: 2
+@migration_path[
+    perf_trace_sched_migrate_task+17
+    set_task_cpu+403
+    try_to_wake_up+473
+    wake_up_q+57
+    futex_wake+509
+    do_futex+304
+    __x64_sys_futex+288
+]: 227
+@migrations: 229
+@preempted_to_run_us: 
+[8, 16)                1 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|
+@select_idle_capacity_found_a_cpu[0]: 12
+@select_idle_capacity_found_a_cpu[1]: 180
+@util_avg_at_wakeup: 
+[0, 100)          182695 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|
+[100, 200)         71489 |@@@@@@@@@@@@@@@@@@@@                                |
+[200, 300)          6737 |@                                                   |
+[300, 400)          4713 |@                                                   |
+@wait_after_preemption_ms: 0
+@wait_after_wakeup_ms: 0
+@wakeup[1, 1, 0, 1]: 1
+@wakeup[1, 2, 0, 1]: 1
+@wakeup[0, 1, 0, 1]: 1
+@wakeup[0, 1, 1, 1]: 1
+@wakeup[1, 2, 2, 0]: 3
+@wakeup[1, 1, 2, 0]: 5
+@wakeup[0, 2, 1, 0]: 6
+@wakeup[0, 0, 1, 0]: 12
+@wakeup[0, 1, 1, 0]: 13
+@wakeup[1, 2, 1, 0]: 13
+@wakeup[1, 0, 1, 0]: 14
+@wakeup[1, 1, 1, 0]: 16
+@wakeup[0, 2, 2, 0]: 17
+@wakeup[1, 0, 2, 0]: 19
+@wakeup[0, 0, 2, 0]: 45
+@wakeup[0, 1, 2, 0]: 65
+@wakeup[1, 0, 0, 0]: 60977
+@wakeup[0, 0, 0, 0]: 204425
+@wakeup_to_run_us: 
+[0]               179850 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|
+[1]                84992 |@@@@@@@@@@@@@@@@@@@@@@@@                            |
+[2, 4)              1018 |                                                    |
+[4, 8)               277 |                                                    |
+[8, 16)               93 |                                                    |
+[16, 32)             136 |                                                    |
+[32, 64)             107 |                                                    |
+[64, 128)              4 |                                                    |
+@wakeups: 265634
