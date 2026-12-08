@@ -7,6 +7,8 @@ to make scikit-learn faster on Intel hardware. How it's kept:
 
 ## Inbox
 
+- [ ] Agents: find a way to improve how agents communicate (better hierarchy, easier to understand, foldable details?); ideas: a skill, a tool, a specialized LLM trained less to code and more to be clear
+
 ## Now
 
 - [ ] Threads: answer andrew-chung-au on [sklearn#35089](https://github.com/scikit-learn/scikit-learn/issues/35089) (thread-based `Parallel` can corrupt the warning filters; he reproduces it on a GIL build with `GridSearchCV` over a random forest and the default switch interval, which I couldn't; new since I removed it from the list)
