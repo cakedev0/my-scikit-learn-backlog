@@ -8,6 +8,7 @@ Links and file paths are in [sources.md](sources.md).
 | --- | --- | --- |
 | PyPI wheels | libgomp 8.5 bundled by scikit-learn (libomp 11 on macOS) | two OpenBLAS pthreads pools (numpy's and scipy's `scipy-openblas`, `MAX_THREADS=64`) |
 | conda-forge default | recent libgomp | one OpenBLAS, pthreads or OpenMP build |
+| conda-forge OpenBLAS OpenMP build | LLVM libomp: `libopenblas=*=openmp*` requires `_openmp_mutex=*_llvm`, it can't be installed with libgomp (0.3.34) | OpenBLAS on libomp |
 | conda-forge MKL | LLVM libomp (through `_openmp_mutex`) | MKL on libomp |
 | sklearnex | plus TBB for oneDAL | |
 
@@ -26,6 +27,33 @@ pool at a time by filepath when looking for a culprit. gdb breakpoints on
   scipy's pool capped. So it is libgomp against numpy's pool.
   scikit-learn#28883 (OpenBLAS on scikit-learn's OpenMP pool) is the other
   direction.
+- **Level 3 lock: concurrent multithreaded gemm/syrk/gemm3m calls run one at
+  a time**, in pthreads and OpenMP builds (`blas_level3_thread_enter` in
+  `driver/level3/level3_thread_lock.c`; gemm since ~0.3.5, one lock shared
+  with syrk since 2026-06). Calls that run on one thread don't take it, and
+  trsm/trmm don't either. Each call still uses all its threads. Xeon, 22
+  cores, 88 `dgemm` 3000^2 shared by 22 callers, against 2.6-2.8 s for one
+  caller:
+  - pthreads build: 2.8 s. The lock is a `pthread_mutex`, waiters sleep, and
+    the pool is process-wide (22 callers: pool + callers threads).
+  - OpenMP build on libgomp 15: 3.2-3.6 s, with `GOMP_SPINCOUNT` 300000 or 1.
+  - OpenMP build on libomp: 12 s by default, 8.3 s with `KMP_BLOCKTIME=0`.
+    Each caller thread has its own team (22 x 22 threads), and the lock is an
+    `omp_lock_t`: libomp's default lock (`KMP_LOCK_KIND=queuing`) makes the
+    21 waiting callers loop on `sched_yield` (`__kmp_wait_4`), whatever the
+    blocktime. `KMP_LOCK_KIND=futex` (waiters sleep, read once when libomp
+    loads, no runtime setter) gives 10 s, and 3.3-3.6 s with
+    `KMP_BLOCKTIME=0`. A `pthread_mutex` + condvar in OpenBLAS instead gives
+    5.6 s, and 2.9 s with `KMP_BLOCKTIME=0`: what is left is the 21 idle
+    teams spinning 200 ms after each call. Proposed in cakedev0/OpenBLAS#12.
+  - So with libomp, yielding while spinning is not enough when the spinners
+    outnumber the workers: here both waits (lock and blocktime) must sleep.
+  - In OpenMP builds the thread count is per calling thread:
+    `threadpool_limits(1)` in the main thread did not limit calls made from
+    other Python threads (measured, not checked in the source).
+  - joblib#1871 (open) limits BLAS to `n_cores // n_jobs` in the threading
+    backend: at 1 thread per worker the lock is never taken (2.5 s for the
+    three BLAS). In-between limits still serialize.
 - **Global mutex on every call**, single-threaded ones too: 2
   `pthread_mutex_lock` per `gemm`, ~35% contended with 14 callers. MKL
   sequential takes none. Fixed by OpenMathLib/OpenBLAS#6105 (merged

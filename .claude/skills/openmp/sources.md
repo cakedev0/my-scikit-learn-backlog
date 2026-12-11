@@ -23,6 +23,12 @@ Wait policy and runtimes:
   pypackaging-native/pypackaging-native#50, open: two libomp on macOS.
 - probabl-ai/scikit-learn-benchmarks#90, open: a team from one call pollutes
   the next timing.
+- cakedev0/OpenBLAS#12, open (2026-12-02): OpenMP builds on libomp, callers
+  waiting on the level 3 lock spin. Reproducer, numbers and the mutex patch.
+  Files on intel-xeon: `~/work/level3-lock-gomp` (C reproducer, OpenBLAS
+  0.3.34 OpenMP builds with and without the patch, copies of both runtimes)
+  and `~/work/level3-lock-joblib` (joblib main vs joblib#1871, Python
+  reproducer, results `*.jsonl`).
 
 Cython:
 

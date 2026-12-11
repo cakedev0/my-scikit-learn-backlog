@@ -11,10 +11,15 @@ Links and file paths for each claim are in [sources.md](sources.md).
 | Default on hybrid CPUs | 1 since GCC 14 (PR109812, CPUID hybrid bit, `config/linux/x86/spincount.h`), only if neither `OMP_WAIT_POLICY` nor `GOMP_SPINCOUNT` is set | 0 (`KMP_DEFAULT_BLOCKTIME` in `kmp.h`) |
 | Change at run time | no, read once at load | `kmp_set_blocktime` |
 | While spinning | `pause` only (`do_spin` in `config/linux/wait.h`) | `sched_yield` after 512 spins, then every 256 (`KMP_INIT_WAIT`, `KMP_NEXT_WAIT`) |
+| `omp_set_lock` waiters | spin `GOMP_SPINCOUNT` then sleep (futex); fine under contention (measured through OpenBLAS's level 3 lock) | `KMP_LOCK_KIND`, default `queuing`: loop on `sched_yield`, not controlled by `KMP_BLOCKTIME`. `futex` sleeps. Read once at load |
 | Team shrinks then grows | destroys the extra threads and creates them again: ~290 us per regrow with 23/4 threads, 13 ms seen at 64 vs 20 threads on the Xeon | keeps its threads |
 
 `OMP_WAIT_POLICY=active|passive` works for both and overrides the hybrid
 default. Windows wheels use vcomp: nothing measured.
+
+With libomp, `OMP_DISPLAY_ENV=VERBOSE` prints `OMP_WAIT_POLICY='PASSIVE'`
+whatever `KMP_BLOCKTIME` is: read the `KMP_BLOCKTIME` and `KMP_LOCK_KIND`
+lines instead.
 
 Where each one is found:
 

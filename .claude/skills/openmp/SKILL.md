@@ -56,8 +56,12 @@ working thread needs.** Four ways to get there:
 4. A larger team from an earlier call keeps spinning during a later, smaller
    one (fit after predict, one benchmark case after another).
 
-libomp doesn't stall in 1 and 2 because it yields. A libgomp patch that
-yields every 100 spins removes the stalls and keeps the gains of spinning
+libomp doesn't stall in 1 and 2 because it yields. Yielding is not enough when
+spinners outnumber workers: threads waiting on an `omp_lock_t` (OpenBLAS's
+level 3 lock under concurrent callers) loop on `sched_yield` with libomp,
+4.6x slower on the Xeon, see [blas-and-pools.md](blas-and-pools.md).
+
+A libgomp patch that yields every 100 spins removes the stalls and keeps the gains of spinning
 (prototype, not sent to GCC).
 
 **What works in our code**

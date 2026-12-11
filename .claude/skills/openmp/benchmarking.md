@@ -69,7 +69,13 @@ is what is specific to OpenMP. Links are in [sources.md](sources.md).
   calls at the start of a fit pay the wake-up, hot loops overstate the gain.
 - Thresholds for "is OpenMP worth it" guards: crossovers are ~3x later on
   intel-laptop than on the Xeon, and 2 threads may never win there. Pick the
-  one that doesn't lose on the laptop.
+  one that doesn't lose on the laptop. Prefer a binary guard (all threads or
+  one) scaled by the thread count over a graduated one: for the
+  SplineTransformer kernel (scikit-learn#35666, 2026-12-09, one region per
+  call), the crossover was ~2**15 values at 22 threads and ~2**16 at 86 on
+  intel-xeon (passive, hot calls), and alternating 2 and 16 threads between
+  calls cost ~1 ms per call on the hybrid machines. A first threshold measured
+  with `threadpool_limits` cycling in one process was 4x too high.
 - Separate calls that use different team sizes (fit and predict, one case and
   the next) into processes when spinning is on (scikit-learn-benchmarks#90).
 - KMeans: fixed `init` array and `tol=0`, report ms per iteration measured
@@ -117,6 +123,12 @@ is what is specific to OpenMP. Links are in [sources.md](sources.md).
 - turbostat or the cpuidle counters in sysfs for C-state entries (no root
   needed for the latter). A timer thread per CPU keeps cores out of deep
   states without root.
+- Without `perf` (intel-xeon has `perf_event_paranoid=4`, this laptop has no
+  kernel tools, checked 2026-12-02): run the program as a child of gdb with
+  `handle SIGALRM stop nopass`, a `setitimer` in the program, and `thread
+  apply all bt 8` + `continue` repeated in a command file. Counting the top
+  frames over the snapshots tells spinning (`sched_yield`), sleeping (futex)
+  and working threads apart. `gdb -p` is blocked (`ptrace_scope=1`).
 - Timers around each phase before guessing which part is slow.
 - TSan with Archer needs clang and libomp builds. It doesn't cover GCC builds.
 - Standalone C reproducers (regions with nothing / mutex / `dgemm`,
